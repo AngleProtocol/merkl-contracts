@@ -1,4 +1,29 @@
 {
   "rewardToken": "0x31C2C14134e6E3B7ef9478297F199331133Fc2d8",
-  "rewards": {}
+  "rewards": {
+    "0x70b7c0f90c5444ee2B9548b7F40641968a46cced": {
+      "epoch-2-wtCOIN": {
+        "amount": "199830513002000000",
+        "timestamp": "1796216400"
+      }
+    },
+    "0x45aECaD3551F5C628e07a2a2b190BcE2229fdE5a": {
+      "epoch-2-wtCOIN": {
+        "amount": "113089526267000000",
+        "timestamp": "1796216400"
+      }
+    },
+    "0xAA069d6199E0f4FCC84C6354E050D5F25f74c429": {
+      "epoch-2-wtSGOV": {
+        "amount": "10285301618000000",
+        "timestamp": "1796216400"
+      }
+    },
+    "0x50fb2dCdc5c3412375F096860da0c72Cee210787": {
+      "epoch-2-wtSPYM": {
+        "amount": "10168227375000000",
+        "timestamp": "1796216400"
+      }
+    }
+  }
 }
