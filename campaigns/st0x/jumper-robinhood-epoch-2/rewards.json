@@ -1,4 +1,11 @@
 {
   "rewardToken": "0x7dF3ad1ECC10DBF0296D05F91a697e4A059771c2",
-  "rewards": {}
+  "rewards": {
+    "0x82EC56aaf7aA35C6ac62B598E6C964a4B186f775": {
+      "epoch-2-wtSPYM": {
+        "amount": "50042371757000000",
+        "timestamp": "1796216400"
+      }
+    }
+  }
 }
