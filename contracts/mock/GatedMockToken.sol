@@ -10,14 +10,18 @@ import { Errors } from "../utils/Errors.sol";
 
 /// @title GatedMockToken
 /// @author Merkl SAS
-/// @notice Test token which can only be minted by Merkl guardians and by the minters they approve
+/// @notice Test token which can only be minted, and used to create Merkl campaigns, by Merkl guardians and by the minters
+/// they approve
 /// @dev Unlike `MockToken`, there is deliberately no way to move or burn someone else's tokens without their approval,
 /// as this would allow anyone to get test tokens without being a minter
 contract GatedMockToken is ERC20 {
     /// @notice `AccessControlManager` of the Merkl deployment, read from the `Distributor` at construction
     IAccessControlManager public immutable accessControlManager;
 
-    /// @notice Addresses allowed to mint on top of the governor and guardians
+    /// @notice Merkl `Distributor`, which receives the rewards of all campaigns
+    address public immutable distributor;
+
+    /// @notice Addresses allowed to mint and create campaigns on top of the governor and guardians
     mapping(address => bool) public minters;
 
     uint8 private immutable _decimals;
@@ -25,10 +29,11 @@ contract GatedMockToken is ERC20 {
     event MinterAdded(address indexed minter);
     event MinterRemoved(address indexed minter);
 
-    constructor(string memory name_, string memory symbol_, uint8 decimals_, address distributor) ERC20(name_, symbol_) {
-        IAccessControlManager _accessControlManager = Distributor(distributor).accessControlManager();
+    constructor(string memory name_, string memory symbol_, uint8 decimals_, address _distributor) ERC20(name_, symbol_) {
+        IAccessControlManager _accessControlManager = Distributor(_distributor).accessControlManager();
         if (address(_accessControlManager) == address(0)) revert Errors.ZeroAddress();
         accessControlManager = _accessControlManager;
+        distributor = _distributor;
         _decimals = decimals_;
     }
 
@@ -40,7 +45,7 @@ contract GatedMockToken is ERC20 {
 
     /// @notice Restricts access to approved minters, governors and guardians
     modifier onlyMinterOrGuardian() {
-        if (!minters[msg.sender] && !accessControlManager.isGovernorOrGuardian(msg.sender)) revert Errors.NotTrusted();
+        if (!_isMinterOrGuardian(msg.sender)) revert Errors.NotTrusted();
         _;
     }
 
@@ -58,17 +63,31 @@ contract GatedMockToken is ERC20 {
         _burn(msg.sender, amount);
     }
 
-    /// @notice Allows `minter` to mint tokens
+    /// @notice Allows `minter` to mint tokens and to create campaigns with them
+    /// @dev The `DistributionCreator` must not be added as a minter: anyone could then create campaigns by first depositing
+    /// tokens in it with `increaseTokenBalance`
     function addMinter(address minter) external onlyGuardian {
         if (minter == address(0)) revert Errors.ZeroAddress();
         minters[minter] = true;
         emit MinterAdded(minter);
     }
 
-    /// @notice Revokes the minting right of `minter`
-    /// @dev This has no effect on the ability of governors and guardians to mint
+    /// @notice Revokes the minting and campaign creation rights of `minter`
+    /// @dev This has no effect on the rights of governors and guardians
     function removeMinter(address minter) external onlyGuardian {
         minters[minter] = false;
         emit MinterRemoved(minter);
+    }
+
+    function _isMinterOrGuardian(address account) internal view returns (bool) {
+        return minters[account] || accessControlManager.isGovernorOrGuardian(account);
+    }
+
+    /// @dev Creating a campaign sends its rewards to the `Distributor`, so only minters and guardians can send tokens to it.
+    /// @dev Campaigns funded from a balance held in the `DistributionCreator` are therefore not supported, whoever creates them
+    /// @dev Claims are not affected as they transfer tokens out of the `Distributor`
+    function _beforeTokenTransfer(address from, address to, uint256) internal view override {
+        // Mints are already restricted to minters and guardians
+        if (to == distributor && from != address(0) && !_isMinterOrGuardian(from)) revert Errors.NotTrusted();
     }
 }
