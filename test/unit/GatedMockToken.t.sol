@@ -19,7 +19,7 @@ contract GatedMockTokenTest is Fixture {
         super.setUp();
         distributor = Distributor(deployUUPS(address(new Distributor()), hex""));
         distributor.initialize(IAccessControlManager(address(accessControlManager)));
-        token = new GatedMockToken("aglaMerkl", "aglaMerkl", 6, address(distributor));
+        token = new GatedMockToken("merklTest", "merklTest", 6, address(distributor));
 
         address[] memory tokens = new address[](1);
         uint256[] memory amounts = new uint256[](1);
@@ -55,8 +55,8 @@ contract GatedMockTokenTest is Fixture {
     }
 
     function test_Constructor() public view {
-        assertEq(token.name(), "aglaMerkl");
-        assertEq(token.symbol(), "aglaMerkl");
+        assertEq(token.name(), "merklTest");
+        assertEq(token.symbol(), "merklTest");
         assertEq(token.decimals(), 6);
         assertEq(token.totalSupply(), 0);
         assertEq(address(token.accessControlManager()), address(accessControlManager));
@@ -65,7 +65,7 @@ contract GatedMockTokenTest is Fixture {
     function test_RevertWhen_DistributorNotInitialized() public {
         address uninitialized = deployUUPS(address(new Distributor()), hex"");
         vm.expectRevert(Errors.ZeroAddress.selector);
-        new GatedMockToken("aglaMerkl", "aglaMerkl", 6, uninitialized);
+        new GatedMockToken("merklTest", "merklTest", 6, uninitialized);
     }
 
     function test_Mint_GuardianAndGovernor() public {
