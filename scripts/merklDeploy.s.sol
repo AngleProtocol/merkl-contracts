@@ -16,6 +16,7 @@ import { Disputer } from "../contracts/Disputer.sol";
 import { Distributor } from "../contracts/Distributor.sol";
 import { DistributionCreator } from "../contracts/DistributionCreator.sol";
 import { IAccessControlManager } from "../contracts/interfaces/IAccessControlManager.sol";
+import { GatedMockToken } from "../contracts/mock/GatedMockToken.sol";
 import { MockToken } from "../contracts/mock/MockToken.sol";
 
 // NOTE: Before running this script on a new chain, make sure to create the AngleLabs multisig and update the sdk with the new address
@@ -118,8 +119,6 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
         address proxyAdmin = deployProxyAdmin();
         // Deploy AccessControlManager
         DeploymentAddresses memory accessControlManager = deployAccessControl(proxyAdmin);
-        // Deploy AglaMerkl
-        address aglaMerkl = deployAglaMerkl();
 
         vm.stopBroadcast();
 
@@ -133,6 +132,10 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
 
         // 3. Set params and deploy Disputer using DEPLOYER_PRIVATE_KEY (make sure that the deployer is the GUARDIAN_ADDRESS)
         vm.startBroadcast(DEPLOYER_PRIVATE_KEY);
+
+        // Deploy AglaMerkl: must be done after the Distributor deployment (from which the token reads the AccessControlManager)
+        // and before the deployer roles are revoked (as only guardians can mint)
+        address aglaMerkl = deployAglaMerkl(distributor.proxy);
 
         // Set params and transfer ownership
         setDistributionCreatorParams(address(creator.proxy), aglaMerkl, DUMPER);
@@ -347,11 +350,11 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
         return address(disputer);
     }
 
-    function deployAglaMerkl() public returns (address) {
+    function deployAglaMerkl(address distributor) public returns (address) {
         console.log("\n=== Deploying AglaMerkl ===");
 
-        // Deploy MockToken
-        MockToken token = new MockToken("aglaMerkl", "aglaMerkl", 6);
+        // Deploy GatedMockToken: only guardians and the minters they approve can mint
+        GatedMockToken token = new GatedMockToken("aglaMerkl", "aglaMerkl", 6, distributor);
 
         console.log("AglaMerkl Token:", address(token));
         console.log("Minting tokens to deployer:", DEPLOYER_ADDRESS);
