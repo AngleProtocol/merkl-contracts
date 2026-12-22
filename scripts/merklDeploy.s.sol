@@ -133,12 +133,12 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
         // 3. Set params and deploy Disputer using DEPLOYER_PRIVATE_KEY (make sure that the deployer is the GUARDIAN_ADDRESS)
         vm.startBroadcast(DEPLOYER_PRIVATE_KEY);
 
-        // Deploy AglaMerkl: must be done after the Distributor deployment (from which the token reads the AccessControlManager)
+        // Deploy MerklTest: must be done after the Distributor deployment (from which the token reads the AccessControlManager)
         // and before the deployer roles are revoked (as only guardians can mint)
-        address aglaMerkl = deployAglaMerkl(distributor.proxy);
+        address merklTest = deployMerklTest(distributor.proxy);
 
         // Set params and transfer ownership
-        setDistributionCreatorParams(address(creator.proxy), aglaMerkl, DUMPER);
+        setDistributionCreatorParams(address(creator.proxy), merklTest, DUMPER);
         setDistributorParams(address(distributor.proxy), DISPUTE_TOKEN, KEEPER);
 
         // Deploy Disputer
@@ -182,8 +182,8 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
             console.log("Disputer:");
             console.log("  - Address:", disputer);
         }
-        console.log("AglaMerkl:");
-        console.log("  - Address:", aglaMerkl);
+        console.log("MerklTest:");
+        console.log("  - Address:", merklTest);
     }
     /*//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
                                                    DEPLOY FUNCTIONS                                                 
@@ -350,13 +350,13 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
         return address(disputer);
     }
 
-    function deployAglaMerkl(address distributor) public returns (address) {
-        console.log("\n=== Deploying AglaMerkl ===");
+    function deployMerklTest(address distributor) public returns (address) {
+        console.log("\n=== Deploying MerklTest ===");
 
         // Deploy GatedMockToken: only guardians and the minters they approve can mint
-        GatedMockToken token = new GatedMockToken("aglaMerkl", "aglaMerkl", 6, distributor);
+        GatedMockToken token = new GatedMockToken("merklTest", "merklTest", 6, distributor);
 
-        console.log("AglaMerkl Token:", address(token));
+        console.log("MerklTest Token:", address(token));
         console.log("Minting tokens to deployer:", DEPLOYER_ADDRESS);
         // Mint tokens to deployer
         token.mint(DEPLOYER_ADDRESS, 1_000_000_000_000_000_000_000_000_000);
@@ -368,7 +368,7 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
                                                         SETTERS                                                     
     //////////////////////////////////////////////////////////////////////////////////////////////////////////////////*/
 
-    function setDistributionCreatorParams(address _distributionCreator, address aglaMerkl, address dumper) public {
+    function setDistributionCreatorParams(address _distributionCreator, address merklTest, address dumper) public {
         console.log("\n=== Setting DistributionCreator params ===");
 
         DistributionCreator distributionCreator = DistributionCreator(_distributionCreator);
@@ -377,8 +377,8 @@ contract MainDeployScript is Script, TokensUtils, CreateXConstants {
         uint256[] memory minAmounts = new uint256[](1);
         address[] memory tokens = new address[](1);
         minAmounts[0] = 1;
-        tokens[0] = aglaMerkl;
-        console.log("Setting reward token min amounts to 1 for:", aglaMerkl);
+        tokens[0] = merklTest;
+        console.log("Setting reward token min amounts to 1 for:", merklTest);
         distributionCreator.setRewardTokenMinAmounts(tokens, minAmounts);
 
         // Set keeper as fee recipient

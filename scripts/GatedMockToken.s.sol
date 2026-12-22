@@ -13,9 +13,9 @@ contract Deploy is BaseScript {
     // forge script scripts/GatedMockToken.s.sol:Deploy --rpc-url <network> --sender <guardian> --broadcast --verify
     function run() external broadcast {
         // MODIFY THESE VALUES TO SET YOUR DESIRED TOKEN PARAMETERS
-        string memory name = "aglaMerkl";
-        string memory symbol = "aglaMerkl";
-        uint8 decimals = 18;
+        string memory name = "merklTest";
+        string memory symbol = "merklTest";
+        uint8 decimals = 6;
         // Check that this is the right address on the chain you are deploying to
         address distributor = 0x3Ef3D8bA38EBe18DB133cEc108f4D14CE00Dd9Ae;
         _run(name, symbol, decimals, distributor);
